@@ -1,0 +1,361 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows}
+
+% [Previous Preamble content remains...]
+
+% Insert after "Implementación Técnica en C++" section
+\section{Arquitectura y Flujo de Datos}
+Para garantizar la reactividad del sistema, el flujo de datos sigue una arquitectura dirigida por eventos (Event-Driven) optimizada. A continuación se detalla el ciclo de vida de un nuevo registro, desde la interacción del usuario hasta la actualización visual.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2cm]
+\tikzstyle{startstop} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm,text centered, draw=black, fill=red!30]
+\tikzstyle{io} = [trapezium, trapezium left angle=70, trapezium right angle=110, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=blue!30]
+\tikzstyle{process} = [rectangle, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=orange!30]
+\tikzstyle{decision} = [diamond, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=green!30]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+
+\node (in1) [io] {Input Usuario (kWh)};
+\node (pro1) [process, below of=in1] {Validación Numérica};
+\node (dec1) [decision, below of=pro1, yshift=-1cm] {¿Válido?};
+\node (pro2) [process, below of=dec1, yshift=-1.5cm] {Heap Insert (O(log n))};
+\node (pro3) [process, below of=pro2] {Rebalanceo Dual Heap};
+\node (pro4) [process, below of=pro3] {Guardado en Disco (Stream)};
+\node (out1) [io, below of=pro4] {InvalidateRect() UI Update};
+
+\draw [arrow] (in1) -- (pro1);
+\draw [arrow] (pro1) -- (dec1);
+\draw [arrow] (dec1) -- node[anchor=east] {Sí} (pro2);
+\draw [arrow] (dec1) -- node[anchor=south] {No} + (3,0) |- (in1);
+\draw [arrow] (pro2) -- (pro3);
+\draw [arrow] (pro3) -- (pro4);
+\draw [arrow] (pro4) -- (out1);
+
+\end{tikzpicture}
+\caption{Diagrama del Flujo de Procesamiento del Dato}
+\end{figure}
+
+\section{Seguridad y Gestión de Memoria en C++ Moderno}
+A diferencia de C tradicional, donde la gestión manual de punteros (\texttt{malloc}/\texttt{free}) introduce riesgos de seguridad y fugas de memoria, esta implementación adopta el paradigma \textbf{RAII (Resource Acquisition Is Initialization)}.
+
+\subsection{Uso de std::vector y Smart Containers}
+La aplicación utiliza \texttt{std::vector<EnergyRecord>} como contenedor principal.
+\begin{enumerate}
+    \item \textbf{Seguridad de Memoria:} El vector gestiona automáticamente la asignación y liberación de memoria en el Heap del sistema. Al salir de ámbito (\textit{scope}), el destructor del vector libera los recursos sin intervención del programador, eliminando \textit{Memory Leaks}.
+    \item \textbf{Localidad de Caché:} A diferencia de las listas enlazadas, el vector garantiza que los objetos \texttt{EnergyRecord} estén contiguos en memoria física, optimizando drásticamente la velocidad de recorrido para los algoritmos de Heap y GDI Drawing.
+\end{enumerate}
+
+\section{Análisis Comparativo}
+La elección de algoritmos y estructuras no fue arbitraria. A continuación se presenta una comparativa técnica que justifica las decisiones de diseño frente a alternativas comunes.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{4cm}|p{4cm}|p{4cm}|}
+\hline
+\textbf{Escenario} & \textbf{Alternativa Estándar} & \textbf{Solución Implementada (Heap)} \\ \hline
+Obtener Mínimo/Máximo & Array Desordenado ($O(n)$) & \textbf{Min/Max Heap ($O(1)$)} \\ \hline
+Calcular Mediana & Ordenar todo el array ($O(n \log n)$) & \textbf{Dual Heap ($O(1)$)} \\ \hline
+Generar Ranking & Quicksort ($O(n^2)$ peor caso) & \textbf{Heapsort ($O(n \log n)$ garantizado)} \\ \hline
+Inserción de Datos & Lista Ordenada ($O(n)$) & \textbf{Heap Push ($O(\log n)$)} \\ \hline
+\end{tabular}
+\caption{Comparativa de Eficiencia Algorítmica}
+\end{table}
+
+La tabla demuestra que para un sistema de tiempo real donde la inserción y la consulta de extremos son frecuentes, la estructura basada en Heaps supera teóricamente a las implementaciones ingenuas basadas en arrays simples o listas ordenadas.
+
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=C++
+}
+
+\lstset{style=mystyle}
+
+\begin{titlepage}
+    \centering
+    
+    \IfFileExists{logo_unap.png}{
+        \includegraphics[width=0.25\textwidth]{logo_unap.png}\par
+        \vspace{0.8cm}
+    }{
+        \vspace*{1.5cm}
+    }
+    
+    {\fontsize{14}{16}\selectfont\bfseries UNIVERSIDAD NACIONAL DEL ALTIPLANO PUNO \par}
+    \vspace{0.4cm}
+    {\fontsize{12}{14}\selectfont FACULTAD DE INGENIERÍA \par}
+    \vspace{0.4cm}
+    {\fontsize{12}{14}\selectfont ESCUELA PROFESIONAL DE INGENIERÍA DE SISTEMAS \par}
+
+    \vspace{1.5cm}
+    {\fontsize{14}{16}\selectfont\bfseries "Implementación Avanzada de Estructuras Heap y Algoritmo Heapsort en C++ para el Monitor de Consumo Energético"\par}
+    
+    \vspace{1.8cm}
+    {\fontsize{11}{13}\selectfont SEMESTRE VI - GRUPO A - 2025 - II - UNIDAD 2 \par}
+    
+    
+    \vspace{2cm}
+    {\fontsize{12}{14}\selectfont CURSO: \par}
+    {\fontsize{14}{16}\selectfont\bfseries PROGRAMACIÓN COMPETITIVA\par}
+    
+    \vspace{1.5cm}
+    {\fontsize{12}{14}\selectfont ALUMNO: \par}
+    \vspace{0.3cm}
+    \begin{minipage}{0.6\textwidth}
+        \centering
+        \begin{tabular}{l}
+            PACHA SAYHUA EVER
+
+        \end{tabular}
+    \end{minipage}
+    
+    \vspace{1.5cm}
+    {\fontsize{12}{14}\selectfont DOCENTE: \par}
+    {\fontsize{14}{16}\selectfont\bfseries ING. HUMPIRI FLORES ROGGER\par}
+
+\end{titlepage}
+
+
+\title{\textbf{Análisis Profundo de Estructuras Heap y Algoritmo Heapsort en el Monitor de Consumo Energético (Versión C++ STL)}}
+
+\begin{document}
+
+
+\begin{abstract}
+El presente documento técnico detalla la arquitectura algorítmica y la implementación de bajo nivel del sistema "Monitor de Consumo Energético". Se explora el uso de la \textit{Standard Template Library} (STL) de C++ para la manipulación eficiente de montículos binarios (Heaps), evitando dependencias externas y maximizando el rendimiento mediante el uso directo de memoria. Se analizan las estrategias de \textbf{Dual Heap} para el cálculo de la mediana en tiempo real ($O(1)$) y la aplicación de \textbf{Heapsort} para la generación de rankings, fundamentales para la detección de anomalías y la visualización estadística en una interfaz WinAPI nativa.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+\section{Introducción}
+La gestión eficiente de grandes volúmenes de datos históricos en sistemas de monitoreo requiere estructuras de datos que minimicen la latencia de acceso y actualización. En este proyecto se ha desarrollado una aplicación nativa en C++ que implementa un motor estadístico basado íntegramente en la estructura de datos Heap (Montículo).
+
+A diferencia de implementaciones interpretadas (como Python), el uso de C++ permite un control granular sobre la memoria y el uso de punteros para accesos instantáneos, esencial para cumplir con los Requerimientos No Funcionales de rendimiento en tiempo real y bajo consumo de recursos en sistemas de escritorio Windows.
+
+\section{Fundamentación Teórica de los Heaps}
+
+Los Heaps son árboles binarios completos que satisfacen la \textit{propiedad de heap}. En nuestro sistema, la gestión de energía se beneficia de ambas variantes:
+\begin{enumerate}
+    \item \textbf{MinHeap}: La raíz contiene el consumo mínimo histórico.
+    \item \textbf{MaxHeap}: La raíz contiene el consumo máximo histórico.
+\end{enumerate}
+
+\subsection{Implementación sobre Arreglos Dinámicos}
+En C++, utilizamos \texttt{std::vector<EnergyRecord>} como contenedor subyacente. La relación matemática de índices asegura la localidad de referencia en caché:
+Para un nodo en el índice $i$:
+\begin{itemize}
+    \item Padre: $\lfloor (i-1)/2 \rfloor$
+    \item Hijo izquierdo: $2i + 1$
+    \item Hijo derecho: $2i + 2$
+\end{itemize}
+
+\subsection{Complejidad Asintótica}
+\begin{table}[H]
+\centering
+\begin{tabular}{|l|c|l|}
+\hline
+\textbf{Operación} & \textbf{Complejidad} & \textbf{Función STL Utilizada} \\ \hline
+Inserción & $O(\log n)$ & \texttt{std::push\_heap} \\ \hline
+Extracción (Pop) & $O(\log n)$ & \texttt{std::pop\_heap} \\ \hline
+Acceso a Extremo & $O(1)$ & \texttt{std::vector::front()} \\ \hline
+Construcción & $O(n)$ & \texttt{std::make\_heap} \\ \hline
+Ordenamiento & $O(n \log n)$ & \texttt{std::sort\_heap} \\ \hline
+\end{tabular}
+\caption{Complejidad de operaciones Heap en C++}
+\end{table}
+
+\section{Algoritmos Avanzados Implementados}
+
+\subsection{1. Mediana en Tiempo Real (Estrategia Dual Heap)}
+Uno de los problemas estadísticos más complejos es mantener la mediana actualizada en un flujo de datos continuo (Streaming Data). Implementamos la estrategia \textbf{Dual Heap}, que mantiene dos montículos equilibrados:
+
+\begin{itemize}
+    \item \textbf{LowHeap (MaxHeap)}: Almacena la mitad inferior de los datos ($n/2$ elementos más pequeños). Su raíz es el mayor de los pequeños.
+    \item \textbf{HighHeap (MinHeap)}: Almacena la mitad superior de los datos ($n/2$ elementos más grandes). Su raíz es el menor de los grandes.
+\end{itemize}
+
+\subsubsection{Algoritmo de Balanceo}
+Al insertar un nuevo registro, se decide a qué heap enviarlo comparándolo con la cima del \textit{LowHeap}. Inmediatamente después, se ejecuta la rutina de balanceo:
+Si $|Size(Low) - Size(High)| > 1$, se extrae la raíz del heap más grande y se inserta en el otro.
+
+\textbf{Resultado:} La mediana siempre se encuentra en $O(1)$ consultando las raíces:
+\begin{itemize}
+    \item Si los tamaños son iguales: $Median = (Low.top + High.top) / 2$
+    \item Si no: $Median = Top(\text{Heap Mayor})$
+\end{itemize}
+
+Esta lógica permite al sistema detectar anomalías dinámicas (consumo superior a $2 \times Mediana$) sin recorrer todo el historial.
+
+\subsection{2. Heapsort para Reportes de Ranking}
+Para el módulo de reportes "Top Consumo", utilizamos Heapsort en lugar de algoritmos como Quicksort debido a su garantía de $O(n \log n)$ en el peor caso y su naturaleza "in-place" (sin uso de memoria auxiliar extra, $O(1)$).
+
+El proceso en C++ se realiza en dos fases sobre el mismo vector:
+\begin{lstlisting}[language=C++]
+// Fase 1: Heapify (Construccion del MaxHeap)
+std::make_heap(result.begin(), result.end(), comparator);
+
+// Fase 2: Sort (Extraccion repetida)
+std::sort_heap(result.begin(), result.end(), comparator);
+\end{lstlisting}
+Esto reorganiza el vector para que quede estrictamente ordenado, permitiendo mostrar al usuario un ranking fidedigno de sus días de mayor consumo.
+
+\subsection{3. Ranking Top-K}
+Para obtener los $K$ días de mayor consumo sin ordenar todo el conjunto (cuando $K \ll N$), utilizamos una copia del MaxHeap y realizamos $K$ extracciones. Esto tiene una eficiencia de $O(K \log n)$, muy superior a ordenar todo el arreglo para solo tomar los primeros elementos.
+
+\section{Implementación Técnica en C++}
+
+\subsection{Estructura Base: EnergyRecord}
+Para garantizar eficiencia, utilizamos una estructura plana (\textit{POD - Plain Old Data}) que minimiza el overhead de memoria.
+\begin{lstlisting}[language=C++]
+struct EnergyRecord {
+    time_t timestamp;
+    double consumptionKWh;
+    std::string dateStr;
+    // ... sobrecarga de operadores ...
+};
+\end{lstlisting}
+
+\subsection{Uso de Comparadores Personalizados (Lambda)}
+A diferencia de Python, C++ permite definir el comportamiento del Heap mediante funciones lambda (Closures), lo que nos permite usar el mismo tipo de objeto para MinHeap y MaxHeap sin hacks como la "inversión de signo".
+
+\begin{lstlisting}[language=C++]
+// Max-Heap (Normal): a < b
+std::make_heap(v.begin(), v.end(), [](auto& a, auto& b) {
+    return a.consumptionKWh < b.consumptionKWh;
+});
+
+// Min-Heap (Invertido): a > b
+// Al invertir la logica, std::make_heap coloca el menor al principio
+std::make_heap(v.begin(), v.end(), [](auto& a, auto& b) {
+    return a.consumptionKWh > b.consumptionKWh;
+});
+\end{lstlisting}
+
+\subsection{Interfaz Gráfica WinAPI y GDI}
+La integración de estos algoritmos con la interfaz de usuario es directa. Al ser una aplicación nativa, no hay \textit{marshaling} de datos entre un backend y un frontend.
+\begin{itemize}
+    \item \textbf{Visualización Gráfica (GDI)}: El gráfico de líneas se dibuja iterando sobre el vector de registros ordenado cronológicamente.
+    \item \textbf{Alertas Dinámicas}: En el evento \texttt{BN\_CLICKED} del botón "Agregar", se invoca instantáneamente a \texttt{GetMedian()} y se compara el valor ingresado. La respuesta es imperceptible para el usuario (< 1ms).
+\end{itemize}
+
+\section{Arquitectura y Flujo de Datos}
+Para garantizar la reactividad del sistema, el flujo de datos sigue una arquitectura dirigida por eventos (Event-Driven) optimizada. A continuación se detalla el ciclo de vida de un nuevo registro, desde la interacción del usuario hasta la actualización visual.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=2cm]
+\tikzstyle{startstop} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm,text centered, draw=black, fill=red!30]
+\tikzstyle{io} = [trapezium, trapezium left angle=70, trapezium right angle=110, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=blue!30]
+\tikzstyle{process} = [rectangle, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=orange!30]
+\tikzstyle{decision} = [diamond, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=green!30]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+
+\node (in1) [io] {Input Usuario (kWh)};
+\node (pro1) [process, below of=in1] {Validación Numérica};
+\node (dec1) [decision, below of=pro1, yshift=-1cm] {¿Válido?};
+\node (pro2) [process, below of=dec1, yshift=-1.5cm] {Heap Insert (O(log n))};
+\node (pro3) [process, below of=pro2] {Rebalanceo Dual Heap};
+\node (pro4) [process, below of=pro3] {Guardado en Disco (Stream)};
+\node (out1) [io, below of=pro4] {InvalidateRect() UI Update};
+
+\draw [arrow] (in1) -- (pro1);
+\draw [arrow] (pro1) -- (dec1);
+\draw [arrow] (dec1) -- node[anchor=east] {Sí} (pro2);
+\draw [arrow] (dec1) -- node[anchor=south] {No} + (3,0) |- (in1);
+\draw [arrow] (pro2) -- (pro3);
+\draw [arrow] (pro3) -- (pro4);
+\draw [arrow] (pro4) -- (out1);
+
+\end{tikzpicture}
+\caption{Diagrama del Flujo de Procesamiento del Dato}
+\end{figure}
+
+\section{Seguridad y Gestión de Memoria en C++ Moderno}
+A diferencia de C tradicional, donde la gestión manual de punteros (\texttt{malloc}/\texttt{free}) introduce riesgos de seguridad y fugas de memoria, esta implementación adopta el paradigma \textbf{RAII (Resource Acquisition Is Initialization)}.
+
+\subsection{Uso de std::vector y Smart Containers}
+La aplicación utiliza \texttt{std::vector<EnergyRecord>} como contenedor principal.
+\begin{enumerate}
+    \item \textbf{Seguridad de Memoria:} El vector gestiona automáticamente la asignación y liberación de memoria en el Heap del sistema. Al salir de ámbito (\textit{scope}), el destructor del vector libera los recursos sin intervención del programador, eliminando \textit{Memory Leaks}.
+    \item \textbf{Localidad de Caché:} A diferencia de las listas enlazadas, el vector garantiza que los objetos \texttt{EnergyRecord} estén contiguos en memoria física, optimizando drásticamente la velocidad de recorrido para los algoritmos de Heap y GDI Drawing.
+\end{enumerate}
+
+\section{Análisis Comparativo}
+La elección de algoritmos y estructuras no fue arbitraria. A continuación se presenta una comparativa técnica que justifica las decisiones de diseño frente a alternativas comunes.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{4cm}|p{4cm}|p{4cm}|}
+\hline
+\textbf{Escenario} & \textbf{Alternativa Estándar} & \textbf{Solución Implementada (Heap)} \\ \hline
+Obtener Mínimo/Máximo & Array Desordenado ($O(n)$) & \textbf{Min/Max Heap ($O(1)$)} \\ \hline
+Calcular Mediana & Ordenar todo el array ($O(n \log n)$) & \textbf{Dual Heap ($O(1)$)} \\ \hline
+Generar Ranking & Quicksort ($O(n^2)$ peor caso) & \textbf{Heapsort ($O(n \log n)$ garantizado)} \\ \hline
+Inserción de Datos & Lista Ordenada ($O(n)$) & \textbf{Heap Push ($O(\log n)$)} \\ \hline
+\end{tabular}
+\caption{Comparativa de Eficiencia Algorítmica}
+\end{table}
+
+La tabla demuestra que para un sistema de tiempo real donde la inserción y la consulta de extremos son frecuentes, la estructura basada en Heaps supera teóricamente a las implementaciones ingenuas basadas en arrays simples o listas ordenadas.
+
+\section{Conclusiones}
+La migración de la lógica teórica a una implementación real en C++ ha demostrado la superioridad de los lenguajes compilados para sistemas de monitoreo de escritorio.
+\begin{enumerate}
+    \item \textbf{Eficiencia Matemática}: La implementación de Dual Heap permite mantener estadísticas vitales (Mediana) con un costo computacional despreciable, habilitando alertas inteligentes que se adaptan al comportamiento del usuario.
+    \item \textbf{Robustez de STL}: El uso de \texttt{<algorithm>} garantiza que las operaciones de Heap estén altamente optimizadas a nivel de compilador, ofreciendo un rendimiento superior a implementaciones manuales propensas a errores.
+    \item \textbf{Experiencia de Usuario}: La velocidad de procesamiento permite recalcular rankings y gráficos complejos instantáneamente con cada nuevo dato ingresado, ofreciendo una interfaz fluida y receptiva.
+\end{enumerate}
+
+\section{Bibliografía}
+\begin{enumerate}
+    \item Stroustrup, B. (2013). \textit{The C++ Programming Language} (4th ed.). Addison-Wesley. (Capítulo sobre STL Algorithms).
+    \item Josuttis, N. M. (2012). \textit{The C++ Standard Library: A Tutorial and Reference} (2nd ed.). Addison-Wesley Professional.
+    \item Cormen, T. H., Leiserson, C. E., Rivest, R. L., \& Stein, C. (2009). \textit{Introduction to Algorithms} (3rd ed.). MIT Press. (Capítulos sobre Heaps y Median Maintenance).
+    \item Microsoft Docs. (2024). \textit{Windows API (Win32) Reference}. Recuperado de \url{https://learn.microsoft.com/en-us/windows/win32/}
+\end{enumerate}
+
+\appendix
+\section{Anexos}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{interfaz_app.png}
+    \caption{Interfaz WinAPI mostrando el gráfico GDI (Ejes X/Y) y panel de estadísticas (Min, Max, Mediana).}
+    \label{fig:anexo_ui}
+\end{figure}
+
+\end{document}

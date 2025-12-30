@@ -1,0 +1,25 @@
+# depslib dependency file v1.0
+1767125179 source:d:\apps\energia\src\energymanager.cpp
+	"EnergyManager.h"
+
+1767125180 d:\apps\energia\src\energymanager.h
+	<vector>
+	<algorithm>
+	<fstream>
+	<sstream>
+	<iostream>
+	<iomanip>
+	"EnergyRecord.h"
+
+1767124000 d:\apps\energia\src\energyrecord.h
+	<string>
+	<ctime>
+
+1767125556 source:d:\apps\energia\src\main.cpp
+	<windows.h>
+	<commctrl.h>
+	<string>
+	<vector>
+	<cstdio>
+	"EnergyManager.h"
+
