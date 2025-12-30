@@ -1,0 +1,34 @@
+# Compilados y Binarios
+*.exe
+*.o
+*.obj
+*.dll
+
+# Carpetas de Build (CodeBlocks)
+src/bin/
+src/obj/
+bin/
+obj/
+
+# Archivos de configuración local de CodeBlocks (Layout)
+*.layout
+*.depend
+
+# Datos Locales (Base de datos)
+data.txt
+backup_data.txt
+*.tmp
+
+# Archivos temporales de LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Sistema Operativo
+Thumbs.db
+Desktop.ini
+.DS_Store
